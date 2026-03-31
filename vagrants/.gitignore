@@ -1,0 +1,11 @@
+ # Dossier Vagrant
+ .vagrant/
+
+ # Logs
+ *.log
+
+ # OS / éditeurs
+ .DS_Store
+ .vscode/
+ .idea/
+
