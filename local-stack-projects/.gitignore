@@ -1,25 +1,25 @@
- # Fichiers d'environnement
- .env
- .env.*
+# Fichiers d'environnement
+.env
+.env.*
 
- # Python
- __pycache__/
- *.py[cod]
- *.pyo
- *.pyd
- .python-version
- .pytest_cache/
- .mypy_cache/
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.python-version
+.pytest_cache/
+.mypy_cache/
 
- # Logs
- *.log
+# Logs
+*.log
 
- # OS / éditeurs
- .DS_Store
- .vscode/
- .idea/
+# OS / éditeurs
+.DS_Store
+.vscode/
+.idea/
 
- # Docker
- *.pid
- .docker/
+# Docker
+*.pid
+.docker/
 
