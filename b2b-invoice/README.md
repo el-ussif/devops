@@ -1,42 +1,42 @@
-# B2B-INVOICE — SaaS facturation & recouvrement (squelette)
+# B2B-INVOICE — B2B invoicing & collections (scaffold)
 
-Monorepo pour une plateforme **B2B** : factures, paiements (PSP mock), relances asynchrones, dashboard, stack **Next.js + NestJS + PostgreSQL + Redis + Nginx**.
+Monorepo for a **B2B** platform: invoices, payments (mock PSP), async reminders, dashboard, **Next.js + NestJS + PostgreSQL + Redis + Nginx** stack.
 
-## Arborescence
+## Layout
 
 ```text
 b2b-invoice/
 ├── frontend/          # Next.js (App Router), Tailwind, features/
-├── backend/           # NestJS modulaire, Prisma, JWT, BullMQ
+├── backend/           # Modular NestJS, Prisma, JWT, BullMQ
 ├── docker/            # nginx.conf (reverse proxy)
 ├── docs/              # Architecture, setup
 ├── docker-compose.yml
 └── .env.example
 ```
 
-## Démarrage rapide
+## Quick start
 
-1. `cp .env.example .env` — renseigner `JWT_SECRET`, mots de passe DB, `MOCK_WEBHOOK_SECRET`.
-2. **Docker** : `docker compose up --build` → UI sur [http://localhost](http://localhost), API sous `/api`.
-3. **Local** : voir [docs/SETUP.md](docs/SETUP.md).
+1. `cp .env.example .env` — set `JWT_SECRET`, DB passwords, `MOCK_WEBHOOK_SECRET`.
+2. **Docker**: `docker compose up --build` → UI at [http://localhost](http://localhost), API under `/api`.
+3. **Local**: see [docs/SETUP.md](docs/SETUP.md).
 
-### Comptes de test (recommandé)
+### Test accounts (recommended)
 
-Après avoir une base accessible, lance le seed depuis `backend/` :
+Once a database is reachable, run the seed from `backend/`:
 
 ```bash
 npm run db:seed
 ```
 
-Ou avec Docker (reconstruire le backend si le `package.json` a changé) :  
-`docker compose build backend && docker compose up -d backend` puis  
+Or with Docker (rebuild the backend if `package.json` changed):  
+`docker compose build backend && docker compose up -d backend` then  
 `docker compose exec backend npm run db:seed`.
 
-Tu obtiens notamment **`demo@acme.test` / `password123`** (owner) et des factures clients variées (payée, partielle, impayée, en retard). Voir [docs/SETUP.md](docs/SETUP.md#seed-données-de-test).
+You get **`demo@acme.test` / `password123`** (owner) and varied client invoices (paid, partial, unpaid, overdue). See [docs/SETUP.md](docs/SETUP.md#seed-test-data).
 
-### Créer un utilisateur à la main
+### Create a user manually
 
-`POST /api/auth/register` avec corps JSON :
+`POST /api/auth/register` with JSON body:
 
 ```json
 {
@@ -47,21 +47,21 @@ Tu obtiens notamment **`demo@acme.test` / `password123`** (owner) et des facture
 }
 ```
 
-Puis connexion via l’UI `/login` ou `POST /api/auth/login`.
+Then sign in via the `/login` UI or `POST /api/auth/login`.
 
-### Webhook paiement mock
+### Mock payment webhook
 
-`POST /api/payments/webhooks/mock` avec `{ "paymentId": "<id>", "secret": "<MOCK_WEBHOOK_SECRET>" }` pour marquer un paiement comme complété (voir `backend/src/modules/payments`).
+`POST /api/payments/webhooks/mock` with `{ "paymentId": "<id>", "secret": "<MOCK_WEBHOOK_SECRET>" }` to mark a payment as completed (see `backend/src/modules/payments`).
 
 ## Documentation
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — choix d’architecture, modularité, scalabilité, sécurité.
-- [docs/SETUP.md](docs/SETUP.md) — prérequis et commandes.
-- [docs/ONBOARDING.md](docs/ONBOARDING.md) — parcours d’apprentissage étape par étape (phases 0 → 5).
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — architecture choices, modularity, scalability, security.
+- [docs/SETUP.md](docs/SETUP.md) — prerequisites and commands.
+- [docs/ONBOARDING.md](docs/ONBOARDING.md) — step-by-step learning path (phases 0 → 5).
 
-## Prochaines étapes produit
+## Product next steps
 
-- Remplacer le PSP mock par un fournisseur réel (signature webhook, idempotence).
-- Cookies httpOnly + refresh tokens ; rate limiting sur `/auth/login`.
-- Migrations Prisma en CI (`prisma migrate deploy`) au lieu de `db push` en prod.
-- Emails de relance branchés sur le processor BullMQ (`notifications`).
+- Replace the mock PSP with a real provider (webhook signature, idempotency).
+- httpOnly cookies + refresh tokens; rate limiting on `/auth/login`.
+- Prisma migrations in CI (`prisma migrate deploy`) instead of `db push` in production.
+- Reminder emails wired to the BullMQ processor (`notifications`).

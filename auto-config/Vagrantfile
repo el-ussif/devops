@@ -1,0 +1,33 @@
+Vagrant.configure("2") do |config|
+    config.vm.box = "ubuntu/jammy64"
+  
+    # Serveur 1
+    config.vm.define "serveur1" do |srv|
+      srv.vm.hostname = "serveur1"
+      srv.vm.network "private_network", ip: "192.168.56.20"
+    end
+  
+    # Serveur 2
+    config.vm.define "serveur2" do |srv|
+      srv.vm.hostname = "serveur2"
+      srv.vm.network "private_network", ip: "192.168.56.21"
+    end
+
+    # Serveur 3
+    config.vm.define "serveur3" do |srv|
+      srv.vm.hostname = "serveur3"
+      srv.vm.network "private_network", ip: "192.168.56.22"
+    end
+
+    # Serveur 4
+    config.vm.define "serveur4" do |srv|
+      srv.vm.hostname = "serveur4"
+      srv.vm.network "private_network", ip: "192.168.56.23"
+    end
+
+    # Serveur 5
+    config.vm.define "serveur5" do |srv|
+      srv.vm.hostname = "serveur5"
+      srv.vm.network "private_network", ip: "192.168.56.24"
+    end
+  end

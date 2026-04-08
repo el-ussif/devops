@@ -1,0 +1,2 @@
+# Chemin sur la machine de contrôle (répertoire à copier). Par défaut : local-stack-projects/ à côté de auto-config/
+app_src: "{{ playbook_dir }}/../local-stack-projects"

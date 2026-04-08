@@ -16,6 +16,10 @@ This folder contains Vagrant environments for exercises and experiments around v
 
 ## Projects
 
+### `auto-config/`
+
+Five Ubuntu VMs (`serveur1`–`serveur5`) on a private network (`192.168.56.20`–`.24`). See [auto-config/README.md](auto-config/README.md).
+
 ### `vagrant-3vm/`
 
 Three Ubuntu VMs on a **host-only / private network** (VirtualBox “vboxnet” style, often `192.168.56.0/24`):

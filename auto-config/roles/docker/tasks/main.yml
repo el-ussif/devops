@@ -1,0 +1,32 @@
+- name: Installer dépendances
+  apt:
+    name:
+      - ca-certificates
+      - curl
+    update_cache: yes
+
+- name: Installer Docker Engine (paquets Ubuntu)
+  apt:
+    name:
+      - docker.io
+    state: present
+
+# Le paquet apt docker-compose-plugin n'est pas toujours disponible (universe, miroir minimal).
+# Méthode supportée par Docker : plugin CLI dans le répertoire recherché par `docker`.
+- name: Répertoire des plugins Docker CLI
+  ansible.builtin.file:
+    path: /usr/local/lib/docker/cli-plugins
+    state: directory
+    mode: "0755"
+
+- name: Installer le plugin Docker Compose v2
+  ansible.builtin.get_url:
+    url: "https://github.com/docker/compose/releases/download/v{{ docker_compose_v2_version }}/docker-compose-linux-{{ ansible_facts['architecture'] }}"
+    dest: /usr/local/lib/docker/cli-plugins/docker-compose
+    mode: "0755"
+
+- name: Démarrer Docker
+  service:
+    name: docker
+    state: started
+    enabled: true

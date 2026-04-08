@@ -1,22 +1,22 @@
-# Setup développement
+# Development setup
 
-## Prérequis
+## Prerequisites
 
 - Node.js **20 LTS**
-- npm ou pnpm
-- Docker Desktop (pour Compose)
+- npm or pnpm
+- Docker Desktop (for Compose)
 
-## Variables d’environnement
+## Environment variables
 
-À la racine du monorepo :
+At the monorepo root:
 
 ```bash
 cp .env.example .env
 ```
 
-Ajuste au minimum `JWT_SECRET`, `POSTGRES_PASSWORD`, et pour le front en local `NEXT_PUBLIC_API_URL` (ex. `http://localhost:3000/api` si pas de Nginx).
+Set at least `JWT_SECRET`, `POSTGRES_PASSWORD`, and for local front-end `NEXT_PUBLIC_API_URL` (e.g. `http://localhost:3000/api` without Nginx).
 
-## Backend seul
+## Backend only
 
 ```bash
 cd backend
@@ -26,9 +26,9 @@ npx prisma migrate dev --name init
 npm run start:dev
 ```
 
-API : `http://localhost:3000/api` (health : `GET /api/health`).
+API: `http://localhost:3000/api` (health: `GET /api/health`).
 
-## Frontend seul
+## Frontend only
 
 ```bash
 cd frontend
@@ -36,31 +36,31 @@ npm install
 npm run dev
 ```
 
-App : `http://localhost:3001` (port défini dans `frontend/package.json`).
+App: `http://localhost:3001` (port set in `frontend/package.json`).
 
-## Stack complète (Docker)
+## Full stack (Docker)
 
-Depuis la racine `b2b-invoice/` :
+From the `b2b-invoice/` root:
 
 ```bash
 docker compose up --build
 ```
 
-- UI : `http://localhost` (Nginx → frontend)
-- API : `http://localhost/api`
+- UI: `http://localhost` (Nginx → frontend)
+- API: `http://localhost/api`
 
-**Note** : le premier démarrage backend exécute `prisma db push` dans l’image de démo ; en production, préférer `prisma migrate deploy` dans la CI/CD.
+**Note**: the first backend startup runs `prisma db push` in the demo image; in production prefer `prisma migrate deploy` in CI/CD.
 
-## Seed (données de test)
+## Seed (test data)
 
-Le script `backend/prisma/seed.ts` remplit **toutes les tables** avec un scénario cohérent (organisation, 2 utilisateurs, 3 clients, 4 factures, paiements).
+The `backend/prisma/seed.ts` script fills **all tables** with a coherent scenario (organization, 2 users, 3 clients, 4 invoices, payments).
 
-**Hors Docker** : le fichier `.env` à la racine du monorepo utilise souvent le hostname Docker `postgres` — il ne fonctionne **pas** pour Prisma lancé sur ton Mac. Deux options :
+**Outside Docker**: the monorepo root `.env` often uses the Docker hostname `postgres` — that **does not work** for Prisma running on your Mac. Two options:
 
-- **Recommandé** : exécuter le seed **dans le conteneur backend** (voir ci‑dessous).
-- Ou définir une URL accessible depuis l’hôte, par ex.  
-  `DATABASE_URL=postgresql://b2b:MOT_DE_PASSE@localhost:5435/b2b_invoice_db?schema=public`  
-  (remplace `5435` par ton `POSTGRES_HOST_PORT` si besoin), puis :
+- **Recommended**: run the seed **inside the backend container** (see below).
+- Or set a host-reachable URL, e.g.  
+  `DATABASE_URL=postgresql://b2b:PASSWORD@localhost:5435/b2b_invoice_db?schema=public`  
+  (replace `5435` with your `POSTGRES_HOST_PORT` if needed), then:
 
 ```bash
 cd backend
@@ -69,22 +69,22 @@ npx prisma generate
 npm run db:seed
 ```
 
-Le script charge aussi `../../.env` (racine du monorepo) quand il existe.
+The script also loads `../../.env` (monorepo root) when it exists.
 
-**Avec Docker** (stack déjà `up`, base prête) — l’image doit contenir le `package.json` avec `prisma.seed` ; **reconstruis le backend** après un changement de seed :
+**With Docker** (stack already `up`, database ready) — the image must include `package.json` with `prisma.seed`; **rebuild the backend** after a seed change:
 
 ```bash
 docker compose build backend && docker compose up -d backend
 docker compose exec backend npm run db:seed
 ```
 
-(`npm run db:seed` appelle `prisma db seed` avec le bon répertoire de travail.)
+(`npm run db:seed` runs `prisma db seed` with the correct working directory.)
 
-Identifiants affichés en fin de seed (par défaut) :
+Default credentials printed at the end of the seed:
 
-- **Owner** : `demo@acme.test` — mot de passe : `password123`
-- **Member** : `member@acme.test` — même mot de passe
+- **Owner**: `demo@acme.test` — password: `password123`
+- **Member**: `member@acme.test` — same password
 
-Le seed **efface** les données existantes sur les modèles métier avant réinsertion (idempotent pour un environnement de dev).
+The seed **clears** existing business data before re-inserting (idempotent for a dev environment).
 
-Référence Prisma : [Seed database](https://www.prisma.io/docs/guides/database/seed-database).
+Prisma reference: [Seed database](https://www.prisma.io/docs/guides/database/seed-database).

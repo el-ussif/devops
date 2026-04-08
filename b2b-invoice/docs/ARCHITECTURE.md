@@ -1,140 +1,140 @@
-# B2B-INVOICE — Architecture & guide senior
+# B2B-INVOICE — Architecture & senior guide
 
-Ce document explique **pourquoi** la structure est organisée ainsi, comment la faire évoluer, et comment préparer une **extraction en microservices** sans tout réécrire.
-
----
-
-## 1. Vision produit → modules métier
-
-| Besoin produit | Module backend | Front (feature) |
-|------------------|----------------|-----------------|
-| Connexion, sessions | `auth`, `users` | `features/auth` |
-| Factures, PDF, statuts | `invoices` | `features/invoices` |
-| PSP, webhooks, liens de paiement | `payments` | `features/payments` |
-| Relances, emails, jobs | `notifications` | (souvent invisible, état dans factures) |
-| Dashboard agrégé | lecture croisée `invoices` + `payments` | `features/dashboard` |
-
-**Règle** : un module Nest = **frontière transactionnelle** claire (agrégats, invariants). Les “écrans” Next.js découpent par **feature** pour coller au vocabulaire métier, pas au seul CRUD.
+This document explains **why** the structure is laid out this way, how to evolve it, and how to prepare for **microservice extraction** without rewriting everything.
 
 ---
 
-## 2. Monorepo : pourquoi un seul repo ?
+## 1. Product vision → business modules
 
-- **Un contrat API** : types partagés possibles plus tard (`packages/shared` avec OpenAPI ou Zod).
-- **Une release** : tag unique, CI unifiée, migrations DB alignées sur le backend.
-- **Coût cognitif** réduit pour une petite équipe.
+| Product need | Backend module | Front (feature) |
+|----------------|----------------|-----------------|
+| Login, sessions | `auth`, `users` | `features/auth` |
+| Invoices, PDF, statuses | `invoices` | `features/invoices` |
+| PSP, webhooks, payment links | `payments` | `features/payments` |
+| Reminders, emails, jobs | `notifications` | (often invisible; state on invoices) |
+| Aggregated dashboard | cross-read `invoices` + `payments` | `features/dashboard` |
 
-**Évolution** : quand une équipe dédiée “payments” apparaît, le dossier `backend/src/modules/payments` peut devenir un **service séparé** ; les interfaces (DTO, événements) sont déjà isolées.
+**Rule**: one Nest module = **clear transactional boundary** (aggregates, invariants). Next.js screens split by **feature** to match business language, not CRUD alone.
 
 ---
 
-## 3. Backend (NestJS) — modularité
+## 2. Monorepo: why a single repo?
 
-### Couches par module
+- **One API contract**: shared types later (`packages/shared` with OpenAPI or Zod).
+- **One release**: single tag, unified CI, DB migrations aligned with the backend.
+- **Lower cognitive load** for a small team.
+
+**Evolution**: when a dedicated “payments” team appears, `backend/src/modules/payments` can become a **separate service**; interfaces (DTOs, events) are already isolated.
+
+---
+
+## 3. Backend (NestJS) — modularity
+
+### Layers per module
 
 ```
 modules/<name>/
   <name>.module.ts      # Composition (imports, providers, exports)
-  <name>.controller.ts  # HTTP, DTO, guards
-  <name>.service.ts     # Cas d’usage, orchestration
+  <name>.controller.ts  # HTTP, DTOs, guards
+  <name>.service.ts     # Use cases, orchestration
   dto/                  # Validation (class-validator)
-  entities/             # Optionnel si pas Prisma — ici Prisma = schéma unique
+  entities/             # Optional without Prisma — here Prisma = single schema
 ```
 
-- **Controllers** : fins ; pas de logique métier lourde.
-- **Services** : règles métier (ex. “une facture SENT ne repasse pas en DRAFT sans règle explicite”).
-- **DTO** : validation **systématique** (`ValidationPipe` global).
+- **Controllers**: thin; no heavy business logic.
+- **Services**: business rules (e.g. “a SENT invoice does not go back to DRAFT without an explicit rule”).
+- **DTOs**: **systematic** validation (global `ValidationPipe`).
 
-### Auth JWT
+### JWT auth
 
-- **Access token** JWT (stateless) pour les API.
-- **Redis** : sessions optionnelles, refresh tokens, ou rate limiting — le squelette prévoit Redis pour **queues** et extensions.
+- **Access token** JWT (stateless) for APIs.
+- **Redis**: optional sessions, refresh tokens, or rate limiting — the scaffold uses Redis for **queues** and extensions.
 
-### Données : Prisma + PostgreSQL
+### Data: Prisma + PostgreSQL
 
-- Un **schéma déclaratif** (`prisma/schema.prisma`), migrations versionnées.
-- **Multi-tenant** : `Organization` + `User` lié à une org (base SaaS B2B).
+- **Declarative schema** (`prisma/schema.prisma`), versioned migrations.
+- **Multi-tenant**: `Organization` + `User` linked to an org (B2B SaaS base).
 
-### Paiements : PSP mock puis remplacement
+### Payments: mock PSP then replace
 
-- `payments/psp.mock.ts` simule un PSP (init paiement, webhook).
-- En production : remplacer par un **adapter** (`PspPort` interface) + implémentation Stripe/Flutterwave/etc.
+- `payments/psp.mock.ts` simulates a PSP (init payment, webhook).
+- In production: replace with an **adapter** (`PspPort` interface) + Stripe/Flutterwave/etc. implementation.
 
-### Relances & files d’attente
+### Reminders & queues
 
-- **BullMQ** (Redis) pour jobs asynchrones : relances, envoi email, idempotence webhook.
-- **@nestjs/schedule** possible pour cron “quotidien” qui **enqueue** des jobs plutôt que d’envoyer des milliers d’emails dans le process du cron.
+- **BullMQ** (Redis) for async jobs: reminders, email sending, webhook idempotency.
+- **@nestjs/schedule** possible for a daily cron that **enqueues** jobs instead of sending thousands of emails in the cron process.
 
-### Logs structurés (bonus)
+### Structured logs (bonus)
 
-- En prod : **JSON** vers stdout (Kubernetes/Datadog/ELK). Remplacer `Logger` Nest par **pino** ou équivalent quand le volume augmente.
+- In production: **JSON** to stdout (Kubernetes/Datadog/ELK). Replace Nest `Logger` with **pino** or similar when volume grows.
 
 ---
 
 ## 4. Frontend (Next.js App Router)
 
-### Séparation UI / logique
+### UI / logic split
 
-| Zone | Rôle |
+| Area | Role |
 |------|------|
-| `app/` | Routes, layouts, composition de pages |
-| `features/<x>/components` | UI métier par feature |
-| `features/<x>/hooks` | État serveur/client, réutilisation |
-| `lib/api-client.ts` | Appels HTTP, headers, erreurs |
-| `components/ui` | Primitives (Button, Card…) — design system léger |
+| `app/` | Routes, layouts, page composition |
+| `features/<x>/components` | UI per feature |
+| `features/<x>/hooks` | Server/client state, reuse |
+| `lib/api-client.ts` | HTTP calls, headers, errors |
+| `components/ui` | Primitives (Button, Card…) — light design system |
 
-**Server Components** par défaut ; `use client` seulement où nécessaire (formulaires, graphiques, hooks).
+**Server Components** by default; `use client` only where needed (forms, charts, hooks).
 
-### Auth côté client
+### Client-side auth
 
-- Stockage **httpOnly cookie** (recommandé) ou **Bearer en mémoire** (MVP) — le squelette utilise un **localStorage + header Authorization** simple ; la doc de durcissement décrit le passage aux cookies.
+- **httpOnly cookie** storage (recommended) or **in-memory Bearer** (MVP) — the scaffold uses **localStorage + Authorization header**; hardening docs describe moving to cookies.
 
 ---
 
-## 5. DevOps : Docker & Nginx
+## 5. DevOps: Docker & Nginx
 
-| Service | Rôle |
+| Service | Role |
 |---------|------|
-| `nginx` | Point d’entrée `:80`, `/api` → backend, `/` → Next |
-| `backend` | API Nest, Prisma |
-| `frontend` | Next.js (build standalone) |
-| `postgres` | Données relationnelles |
-| `redis` | Queues + futur cache |
+| `nginx` | Entry point `:80`, `/api` → backend, `/` → Next |
+| `backend` | Nest API, Prisma |
+| `frontend` | Next.js (standalone build) |
+| `postgres` | Relational data |
+| `redis` | Queues + future cache |
 
-**Scalabilité horizontale** : plusieurs replicas `backend` derrière Nginx ; **Redis** et **Postgres** restent des services partagés ; sessions JWT stateless facilitent le scale-out.
-
----
-
-## 6. Évolution vers les microservices
-
-Sans tout casser, ordre réaliste :
-
-1. **Événements domaine** (internes) : `InvoiceSent`, `PaymentCompleted` — publiés dans une file (Redis Streams / RabbitMQ plus tard).
-2. **Extraire `notifications`** : consumer d’événements + envoi email.
-3. **Extraire `payments`** : seule équipe qui parle au PSP ; API interne ou messages.
-4. **Gateway** : Nginx ou API Gateway route vers services ; le front appelle une **URL unique**.
-
-Critère : **frontières nettes** dans le monolithe modulaire **avant** de splitter.
+**Horizontal scaling**: multiple `backend` replicas behind Nginx; **Redis** and **Postgres** remain shared; stateless JWT sessions ease scale-out.
 
 ---
 
-## 7. Sécurité (checklist)
+## 6. Evolving to microservices
 
-- [ ] JWT secret fort, rotation, durée de vie courte + refresh si besoin.
-- [ ] HTTPS en prod (TLS sur Nginx ou load balancer).
-- [ ] Validation stricte des DTO ; jamais faire confiance au client pour les montants (recalcul côté serveur).
-- [ ] Webhooks PSP : signature vérifiée (HMAC selon fournisseur).
-- [ ] Rate limiting sur `/auth/login` et webhooks.
-- [ ] RGPD / données clients : politique de rétention, export, suppression.
+Without breaking everything, a realistic order:
+
+1. **Domain events** (internal): `InvoiceSent`, `PaymentCompleted` — published to a queue (Redis Streams / RabbitMQ later).
+2. **Extract `notifications`**: event consumer + email sending.
+3. **Extract `payments`**: only team that talks to the PSP; internal API or messaging.
+4. **Gateway**: Nginx or API Gateway routes to services; the front calls a **single URL**.
+
+Criterion: **clear boundaries** in the modular monolith **before** splitting.
 
 ---
 
-## 8. Prochaines étapes concrètes (ordre recommandé)
+## 7. Security (checklist)
 
-1. `cp .env.example .env` — ajuster secrets.
-2. Backend : `npm install` → `npx prisma migrate dev` → `npm run start:dev`.
-3. Frontend : `npm install` → `npm run dev`.
-4. Ou tout Docker : `docker compose up --build` (voir `README.md`).
-5. Implémenter le flux : créer org/user seed → créer client → facture → paiement mock → webhook → statut.
+- [ ] Strong JWT secret, rotation, short lifetime + refresh if needed.
+- [ ] HTTPS in prod (TLS on Nginx or load balancer).
+- [ ] Strict DTO validation; never trust the client for amounts (recalculate server-side).
+- [ ] PSP webhooks: verified signature (HMAC per provider).
+- [ ] Rate limiting on `/auth/login` and webhooks.
+- [ ] GDPR / customer data: retention policy, export, deletion.
 
-Ce guide doit vivre avec le code : à chaque nouveau module ou intégration PSP, documenter le **contrat** (DTO + événements) ici ou dans `docs/api/`.
+---
+
+## 8. Concrete next steps (recommended order)
+
+1. `cp .env.example .env` — adjust secrets.
+2. Backend: `npm install` → `npx prisma migrate dev` → `npm run start:dev`.
+3. Frontend: `npm install` → `npm run dev`.
+4. Or full Docker: `docker compose up --build` (see `README.md`).
+5. Implement the flow: seed org/user → client → invoice → mock payment → webhook → status.
+
+This guide should live with the code: for each new module or PSP integration, document the **contract** (DTOs + events) here or in `docs/api/`.

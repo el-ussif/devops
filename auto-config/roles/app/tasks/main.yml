@@ -1,0 +1,15 @@
+- name: Créer dossier app
+  ansible.builtin.file:
+    path: "{{ app_path }}"
+    state: directory
+
+- name: Copier app
+  ansible.builtin.copy:
+    src: "{{ app_src }}/"
+    dest: "{{ app_path }}"
+    mode: preserve
+
+- name: Lancer app
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_path }}"
+    state: present

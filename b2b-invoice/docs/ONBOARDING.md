@@ -1,50 +1,50 @@
-# Par où commencer (parcours senior → junior)
+# Where to start (senior → junior path)
 
-Ce parcours te fait monter en compétences **dans l’ordre** : fondations, métier, intégrations, prod.
+This path builds skills **in order**: foundations, domain, integrations, production.
 
-## Phase 0 — Cartographier le repo
+## Phase 0 — Map the repo
 
-1. Lis [ARCHITECTURE.md](./ARCHITECTURE.md) (15 min).
-2. Parcours l’arborescence `backend/src/modules/*` : chaque dossier = **un bounded context** potentiel.
-3. Parcours `frontend/src/features/*` : chaque feature = **un flux utilisateur** (pas “un fichier par écran” au hasard).
+1. Read [ARCHITECTURE.md](./ARCHITECTURE.md) (15 min).
+2. Walk through `backend/src/modules/*`: each folder is a potential **bounded context**.
+3. Walk through `frontend/src/features/*`: each feature is a **user flow** (not “one file per screen” at random).
 
-## Phase 1 — Faire tourner la stack
+## Phase 1 — Run the stack
 
-1. `cp ../.env.example ../.env` puis lance Postgres + Redis (Docker ou local).
-2. Backend : migrations Prisma + `npm run start:dev`.
-3. Frontend : `npm run dev` (port 3001 par défaut) ou tout via `docker compose`.
+1. `cp ../.env.example ../.env` then start Postgres + Redis (Docker or local).
+2. Backend: Prisma migrations + `npm run start:dev`.
+3. Frontend: `npm run dev` (port 3001 by default) or everything via `docker compose`.
 
-**Critère de succès** : `GET /api/health` répond `ok`, la page `/login` s’affiche.
+**Success criteria**: `GET /api/health` returns `ok`, `/login` renders.
 
 ## Phase 2 — Auth & multi-tenant
 
-1. Enregistre un compte via `POST /api/auth/register` (voir README racine).
-2. Vérifie en base : une `Organization`, un `User` `OWNER`.
-3. Comprends le JWT : payload `sub`, `orgId` — **toutes** les requêtes métier doivent filtrer par `organizationId`.
+1. Register via `POST /api/auth/register` (see root README).
+2. Check the database: one `Organization`, one `OWNER` `User`.
+3. Understand the JWT: payload `sub`, `orgId` — **all** business requests must filter by `organizationId`.
 
-**Critère de succès** : tu peux expliquer pourquoi un utilisateur A ne voit jamais les factures de B.
+**Success criteria**: you can explain why user A never sees user B’s invoices.
 
-## Phase 3 — Flux facture → paiement
+## Phase 3 — Invoice → payment flow
 
-1. Crée un **client** (`POST /api/clients`).
-2. Crée une **facture** avec lignes (`POST /api/invoices`).
-3. Initialise un **paiement** mock (`POST /api/payments/init`), puis simule le **webhook** (`POST /api/payments/webhooks/mock`).
-4. Vérifie les statuts `PARTIAL` / `PAID` et le PDF (`GET /api/invoices/:id/pdf`).
+1. Create a **client** (`POST /api/clients`).
+2. Create an **invoice** with lines (`POST /api/invoices`).
+3. Start a mock **payment** (`POST /api/payments/init`), then simulate the **webhook** (`POST /api/payments/webhooks/mock`).
+4. Check `PARTIAL` / `PAID` statuses and the PDF (`GET /api/invoices/:id/pdf`).
 
-**Critère de succès** : tu peux dessiner la séquence (facture → lien → webhook → mise à jour statut).
+**Success criteria**: you can sketch the sequence (invoice → link → webhook → status update).
 
-## Phase 4 — Asynchrone & relances
+## Phase 4 — Async & reminders
 
-1. Regarde `NotificationsService` + `ReminderProcessor` (BullMQ).
-2. Remplace le `console.log` JSON par un **envoi email** (SMTP ou provider) derrière la queue.
-3. Ajoute une politique de **retry** / **idempotence** sur les webhooks réels.
+1. Inspect `NotificationsService` + `ReminderProcessor` (BullMQ).
+2. Replace the JSON `console.log` with **email sending** (SMTP or provider) behind the queue.
+3. Add **retry** / **idempotency** policy for real webhooks.
 
-## Phase 5 — Préparer la montée en charge
+## Phase 5 — Prepare for scale
 
-1. Extrais les **événements métier** (facture envoyée, paiement reçu) dans un module `domain/events` (même process).
-2. Ajoute **métriques** (latence HTTP, jobs en erreur) avant de splitter en microservices.
-3. Quand une frontière est stable → extrais un service (souvent `payments` ou `notifications` en premier).
+1. Extract **domain events** (invoice sent, payment received) into a `domain/events` module (same process).
+2. Add **metrics** (HTTP latency, failed jobs) before splitting into microservices.
+3. When a boundary is stable → extract a service (often `payments` or `notifications` first).
 
 ---
 
-À chaque phase, mets à jour `docs/` (contrat API, décisions d’architecture) — c’est aussi important que le code pour un SaaS B2B.
+At each phase, update `docs/` (API contract, architecture decisions) — for B2B SaaS it matters as much as code.
