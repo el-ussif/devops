@@ -1,0 +1,15 @@
+# LocalStack with EC2 enabled (required for VPC, security groups, instances).
+# Usage: docker compose -f docker-compose.localstack.yml up -d
+#
+# If you use a recent image that requires a token, set LOCALSTACK_AUTH_TOKEN
+# or pin an older tag (see LocalStack docs).
+services:
+  localstack:
+    image: localstack/localstack:3.8.1
+    container_name: localstack
+    ports:
+      - "4566:4566"
+    environment:
+      # Without ec2, Terraform fails with: Service 'ec2' is not enabled
+      - SERVICES=ec2
+      - DEBUG=${DEBUG:-0}
